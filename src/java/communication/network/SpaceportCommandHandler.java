@@ -10,6 +10,7 @@ import transport.TransportCommandHandler;
 import java.util.ArrayList;
 import java.util.List;
 
+
 public class SpaceportCommandHandler implements CommandHandler {
     private final TransportCommandHandler transportHandler;
     private final ResourceCommandHandler resourceHandler;
@@ -23,7 +24,9 @@ public class SpaceportCommandHandler implements CommandHandler {
     }
 
     @Override
-    public Response handle(Request request, ClientInfo client)
+    public Response handle(
+            Request request,
+            ClientInfo client)
             throws ProtocolException {
 
         CommandType type = request.getType();
@@ -40,7 +43,8 @@ public class SpaceportCommandHandler implements CommandHandler {
             return viewAll(client);
         }
 
-        return Response.error("Unsupported command: " + type);
+        return Response.error(
+                "Unsupported command: " + type);
     }
 
     private boolean isTransportCommand(CommandType type) {
@@ -68,16 +72,20 @@ public class SpaceportCommandHandler implements CommandHandler {
             throws ProtocolException {
 
         Response transports = transportHandler.handle(
-                new Request(CommandType.VIEW_TRANSPORTS), client);
+                new Request(CommandType.VIEW_TRANSPORTS),
+                client);
 
         Response cargo = transportHandler.handle(
-                new Request(CommandType.VIEW_CARGO), client);
+                new Request(CommandType.VIEW_CARGO),
+                client);
 
         Response bays = resourceHandler.handle(
-                new Request(CommandType.VIEW_BAYS), client);
+                new Request(CommandType.VIEW_BAYS),
+                client);
 
         Response teams = resourceHandler.handle(
-                new Request(CommandType.VIEW_TEAMS), client);
+                new Request(CommandType.VIEW_TEAMS),
+                client);
 
         List<String> lines = new ArrayList<>();
 
@@ -88,11 +96,13 @@ public class SpaceportCommandHandler implements CommandHandler {
         lines.addAll(cargo.getLines());
 
         lines.add("DOCKING BAYS");
-        lines.addAll(bays.getLines());
+        lines.add(bays.getMessage());
 
         lines.add("MAINTENANCE TEAMS");
-        lines.addAll(teams.getLines());
+        lines.add(teams.getMessage());
 
-        return Response.ok("All spaceport status", lines);
+        return Response.ok(
+                "All spaceport status",
+                lines);
     }
 }
