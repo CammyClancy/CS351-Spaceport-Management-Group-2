@@ -81,12 +81,15 @@ The complete JUnit 5 test tree was compiled and executed.
 | `printsErrorsFromTheServer` | Expected behavior is satisfied | Passed | Tests the behavior indicated by the test name. |
 | `stopsWhenTheInputEnds` | Expected behavior is satisfied | Passed | Tests the behavior indicated by the test name. |
 | `stopsWhenTheConnectionIsLost` | Expected behavior is satisfied | Passed | Tests the behavior indicated by the test name. |
+| `anAlertForTheCommandBeingSentIsShownAboveTheNextPrompt` | The alert appears once, after the response and the menu, just above "Enter choice:"; the last question is not shown again | Passed | Tests an alert that arrives while a command is being sent. |
 
 ### ConsoleTest
 
 | Test name | Expected result | Status | Description |
 |---|---|---|---|
 | `anAlertWhileTheUserIsTypingShowsThePromptAgain` | Expected behavior is satisfied | Passed | Tests the behavior indicated by the test name. |
+| `anAlertWhileACommandIsBeingSentIsShownAtTheNextPrompt` | The alert waits for the next prompt; the answered question is not shown again | Passed | Tests an alert that arrives after the user has answered. |
+| `anAlertNeverAppearsInTheMiddleOfTheMenu` | The menu lines stay together and the alert is shown above the next prompt | Passed | Tests an alert that arrives while other output is being printed. |
 | `linesFromDifferentThreadsAreNeverMixedTogether` | Expected behavior is satisfied | Passed | Tests the behavior indicated by the test name. |
 
 ### NetworkClientTest

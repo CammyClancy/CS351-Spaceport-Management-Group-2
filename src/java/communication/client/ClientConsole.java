@@ -110,8 +110,7 @@ public class ClientConsole {
     }
 
     private String ask(String label) {
-        console.prompt(label);
-        return scanner.nextLine().trim();
+        return console.ask(scanner, label);
     }
 
     private String askId(String label) {
