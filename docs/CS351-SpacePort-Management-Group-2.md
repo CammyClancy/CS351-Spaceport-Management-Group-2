@@ -4,6 +4,8 @@ The client application, the protocol, networking and notifications. The code is 
 `../src/java/communication` and its unit tests are in `src/unitTest/communication/`. This part does not
 depend on any other part of the project: the rest of the server plugs into it through two things.
 
+### Github Repo Link:
+https://github.com/CammyClancy/CS351-Spaceport-Management-Group-2
 ## Project setup in IntelliJ
 
 `../src/java` is the Sources Root and `src/unitTest` is the Test Sources Root. Each folder inside them is
