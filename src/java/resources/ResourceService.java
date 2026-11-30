@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -345,10 +346,27 @@ public class ResourceService {
     }
 
     // The data must contain the same objects managed by this service.
-    // Prevents resource changes during saving, but does not block cargo operations.
+    // Holds the resource lock and every transport's lock while saving, so a
+    // transfer or other operation can't change anything halfway through the save.
     public void save(Path file, SpaceportData data) throws IOException {
         synchronized (lock) {
+            List<Transport> transports = registry.getAll();
+            // Locked in ID order, the same as transferCargo, so they can't deadlock.
+            transports.sort(Comparator.comparing(Transport::getId));
+            saveHoldingTransports(transports, 0, file, data);
+        }
+    }
+
+    // Locks the transport at index and calls itself for the next one.
+    // Once all of them are locked, it saves.
+    private void saveHoldingTransports(List<Transport> transports, int index,
+                                       Path file, SpaceportData data) throws IOException {
+        if (index == transports.size()) {
             data.save(file);
+            return;
+        }
+        synchronized (transports.get(index)) {
+            saveHoldingTransports(transports, index + 1, file, data);
         }
     }
 }

@@ -4,20 +4,19 @@ import communication.protocol.CommandType;
 import communication.protocol.ProtocolException;
 import communication.protocol.Request;
 import communication.protocol.Response;
-import resources.ResourceCommandHandler;
-import transport.TransportCommandHandler;
 
 import java.util.ArrayList;
 import java.util.List;
 
 
 public class SpaceportCommandHandler implements CommandHandler {
-    private final TransportCommandHandler transportHandler;
-    private final ResourceCommandHandler resourceHandler;
+    private final CommandHandler transportHandler;
+    private final CommandHandler resourceHandler;
 
+    // Uses the CommandHandler interface so the tests can pass in fake handlers.
     public SpaceportCommandHandler(
-            TransportCommandHandler transportHandler,
-            ResourceCommandHandler resourceHandler) {
+            CommandHandler transportHandler,
+            CommandHandler resourceHandler) {
 
         this.transportHandler = transportHandler;
         this.resourceHandler = resourceHandler;
@@ -68,41 +67,55 @@ public class SpaceportCommandHandler implements CommandHandler {
                 || type == CommandType.VIEW_LOG;
     }
 
+    // VIEW_ALL runs the four view commands. If one of them fails, the whole
+    // command fails and says which part failed.
     private Response viewAll(ClientInfo client)
             throws ProtocolException {
 
-        Response transports = transportHandler.handle(
-                new Request(CommandType.VIEW_TRANSPORTS),
-                client);
-
-        Response cargo = transportHandler.handle(
-                new Request(CommandType.VIEW_CARGO),
-                client);
-
-        Response bays = resourceHandler.handle(
-                new Request(CommandType.VIEW_BAYS),
-                client);
-
-        Response teams = resourceHandler.handle(
-                new Request(CommandType.VIEW_TEAMS),
-                client);
-
         List<String> lines = new ArrayList<>();
 
-        lines.add("TRANSPORTS");
-        lines.addAll(transports.getLines());
+        String failure = addSection(lines, "TRANSPORTS",
+                transportHandler, CommandType.VIEW_TRANSPORTS, client);
+        if (failure == null) {
+            failure = addSection(lines, "CARGO",
+                    transportHandler, CommandType.VIEW_CARGO, client);
+        }
+        if (failure == null) {
+            failure = addSection(lines, "DOCKING BAYS",
+                    resourceHandler, CommandType.VIEW_BAYS, client);
+        }
+        if (failure == null) {
+            failure = addSection(lines, "MAINTENANCE TEAMS",
+                    resourceHandler, CommandType.VIEW_TEAMS, client);
+        }
 
-        lines.add("CARGO");
-        lines.addAll(cargo.getLines());
-
-        lines.add("DOCKING BAYS");
-        lines.add(bays.getMessage());
-
-        lines.add("MAINTENANCE TEAMS");
-        lines.add(teams.getMessage());
+        if (failure != null) {
+            return Response.error("Could not show all status: " + failure);
+        }
 
         return Response.ok(
                 "All spaceport status",
                 lines);
+    }
+
+    // Adds one section to lines. Returns the error if it failed, or null if it worked.
+    // VIEW_BAYS and VIEW_TEAMS send everything in the message instead of lines.
+    private String addSection(List<String> lines, String title,
+                              CommandHandler handler, CommandType type,
+                              ClientInfo client) throws ProtocolException {
+
+        Response part = handler.handle(new Request(type), client);
+
+        if (!part.isSuccess()) {
+            return title + " failed: " + part.getMessage();
+        }
+
+        lines.add(title);
+        if (part.getLines().isEmpty()) {
+            lines.add(part.getMessage());
+        } else {
+            lines.addAll(part.getLines());
+        }
+        return null;
     }
 }

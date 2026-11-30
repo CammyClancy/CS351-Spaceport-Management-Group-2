@@ -1,12 +1,16 @@
 package resources;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.OutputStream;
 import java.io.Serializable;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -48,8 +52,9 @@ public class SpaceportData implements Serializable {
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
 
         try {
-            try (ObjectOutputStream output =
-                         new ObjectOutputStream(Files.newOutputStream(temporary))) {
+            // Separate resources so the file is still closed if new ObjectOutputStream fails.
+            try (OutputStream stream = Files.newOutputStream(temporary);
+                 ObjectOutputStream output = new ObjectOutputStream(stream)) {
                 output.writeObject(this);
             }
 
@@ -61,9 +66,27 @@ public class SpaceportData implements Serializable {
 
     public static SpaceportData load(Path file)
             throws IOException, ClassNotFoundException {
-        try (ObjectInputStream input =
-                     new ObjectInputStream(Files.newInputStream(file))) {
+        // Separate resources so the file is still closed when new ObjectInputStream
+        // throws, which happens if the file isn't a save file.
+        try (InputStream stream = Files.newInputStream(file);
+             ObjectInputStream input = new ObjectInputStream(stream)) {
             return (SpaceportData) input.readObject();
         }
+    }
+
+    // Moves a save file that can't be read to a new .bak file, so the next save
+    // doesn't overwrite it. Adds -1, -2, ... if the name is already used.
+    public static Path backUpUnreadableFile(Path file) throws IOException {
+        String time = LocalDateTime.now()
+                .format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
+        String name = file.getFileName() + "." + time;
+
+        Path backup = file.resolveSibling(name + ".bak");
+        int number = 1;
+        while (Files.exists(backup)) {
+            backup = file.resolveSibling(name + "-" + number + ".bak");
+            number++;
+        }
+        return Files.move(file, backup);
     }
 }

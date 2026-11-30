@@ -239,6 +239,9 @@ class ServerCommunicationTest {
             }
             return null;
         });
+        // Wait for the first notification, otherwise a fast run could finish all
+        // 100 requests before any notification arrives.
+        waitUntil(() -> !inbox.isEmpty());
         for (int i = 0; i < 100; i++) {
             assertEquals(table, client.send(new Request(CommandType.VIEW_ALL)).getLines());
         }

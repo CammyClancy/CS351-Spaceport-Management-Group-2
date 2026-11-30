@@ -14,11 +14,12 @@ import transport.TransportRegistry;
 import transport.TransportService;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -144,37 +145,28 @@ public class PortWanderServer {
         );
     }
 
-    public static void main(String[] args) throws IOException {
-        Path saveFile = Path.of("spaceport-data.ser");
-        SpaceportData data;
-
-        if (Files.notExists(saveFile)) {
-            data = createFreshData();
-
-        } else {
+    static SpaceportData loadStartingData(Path saveFile,
+                                          PrintStream out,
+                                          PrintStream err) throws IOException {
+        if (Files.exists(saveFile)) {
             try {
-                data = SpaceportData.load(saveFile);
-                System.out.println("Spaceport data loaded from " + saveFile);
-
-            } catch (IOException | ClassNotFoundException exception) {
-                System.err.println("Could not load saved data: " + exception.getMessage());
-
-                Path backupFile = saveFile.resolveSibling(saveFile.getFileName() + ".bak");
-
-                try {
-                    Files.move(saveFile, backupFile, StandardCopyOption.REPLACE_EXISTING);
-                    System.err.println("Invalid save file moved to " + backupFile);
-
-                } catch (IOException backupException) {
-                    System.err.println(
-                            "Could not back up invalid save file: "
-                                    + backupException.getMessage());
-                }
-
-                data = createFreshData();
-                System.out.println("Starting with fresh spaceport data");
+                SpaceportData data = SpaceportData.load(saveFile);
+                out.println("Spaceport data loaded from " + saveFile);
+                return data;
+            } catch (IOException | ClassNotFoundException | ClassCastException exception) {
+                err.println("Could not load saved data: " + exception);
+                Path backupFile = SpaceportData.backUpUnreadableFile(saveFile);
+                err.println("Unreadable save file moved to " + backupFile);
             }
         }
+
+        out.println("No usable save file; starting with the default docking bays and teams");
+        return createFreshData();
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path saveFile = Path.of("spaceport-data.ser");
+        SpaceportData data = loadStartingData(saveFile, System.out, System.err);
 
         final SpaceportData savedData = data;
 
@@ -218,36 +210,16 @@ public class PortWanderServer {
 
         server.start();
 
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            boolean clientsStopped = server.stop();
-
-            departureThread.interrupt();
-
-            try {
-                departureThread.join(3000);
-
-            } catch (InterruptedException exception) {
-                Thread.currentThread().interrupt();
-                System.err.println("Shutdown interrupted before saving spaceport data");
-                return;
-            }
-
-            if (!clientsStopped || departureThread.isAlive()) {
-                System.err.println(
-                        "Spaceport data was not saved because shutdown did not finish");
-                return;
-            }
-
-            try {
-                resourceService.save(saveFile, savedData);
-                System.out.println("Spaceport data saved to " + saveFile);
-
-            } catch (IOException exception) {
-                System.err.println(
-                        "Could not save spaceport data: "
-                                + exception.getMessage());
-            }
-        }));
+        // Saves even if shutdown is not clean; see SpaceportShutdown.
+        SpaceportShutdown shutdown = new SpaceportShutdown(
+                server::stop,
+                departureThread,
+                () -> resourceService.save(saveFile, savedData),
+                Duration.ofSeconds(3),
+                Duration.ofSeconds(10),
+                System.out,
+                System.err);
+        Runtime.getRuntime().addShutdownHook(new Thread(shutdown, "spaceport-shutdown"));
 
         System.out.println("Port Wander server running on port " + server.getPort());
     }
