@@ -18,8 +18,7 @@ public class ClientApp {
         NetworkClient client = new NetworkClient(console::alert);
 
         console.println("Port Wander " + (admin ? "Admin" : "Client") + " Terminal");
-        console.prompt("Enter server IP (default '" + Protocol.DEFAULT_HOST + "'): ");
-        String serverIP = scanner.nextLine().trim();
+        String serverIP = console.ask(scanner, "Enter server IP (default '" + Protocol.DEFAULT_HOST + "'): ");
         if (serverIP.isEmpty()) {
             serverIP = Protocol.DEFAULT_HOST;
         }
@@ -45,8 +44,7 @@ public class ClientApp {
     private static boolean signIn(Scanner scanner, Console console, NetworkClient client, Role role) {
         try {
             while (true) {
-                console.prompt("Enter terminal name: ");
-                String name = scanner.nextLine().trim();
+                String name = console.ask(scanner, "Enter terminal name: ");
                 if (!name.matches("[A-Za-z0-9_-]+")) {
                     console.println("Use letters, numbers, _ or - only.");
                     continue;

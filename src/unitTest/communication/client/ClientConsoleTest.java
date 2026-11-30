@@ -108,6 +108,23 @@ class ClientConsoleTest {
         assertTrue(output().contains("Lost connection"));
     }
 
+ @Test
+    void anAlertForTheCommandBeingSentIsShownAboveTheNextPrompt() {
+        Console console = new Console(new PrintStream(output));
+        CommandSender server = request -> {
+            sent.add(request);
+            console.alert("Added transport T009");
+            return Response.ok("Added transport T009");
+        };
+        new ClientConsole(input("20", "T009", "500", "2026-11-03T14:30", "0"), console, server, true).run();
+
+        String text = output();
+        String nl = System.lineSeparator();
+        assertEquals(1, text.split("Departure time", -1).length - 1, "the question is not asked again");
+        assertTrue(text.contains("OK: Added transport T009" + nl), text);
+        assertTrue(text.contains(" 0. Exit" + nl + "[ALERT] Added transport T009" + nl + "Enter choice: "), text);
+    }
+
     private void runMenu(boolean admin, String... lines) {
         CommandSender fakeServer = request -> {
             sent.add(request);
