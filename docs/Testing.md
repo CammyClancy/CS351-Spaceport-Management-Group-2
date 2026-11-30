@@ -255,3 +255,21 @@ The complete JUnit 5 test tree was compiled and executed.
 | `removeCargoFailsWhenNotEnoughCargo` | Cargo operation behaves correctly | Passed | Tests cargo quantity and validation rules. |
 | `removeCargoFailsForZeroOrNegative` | Cargo operation behaves correctly | Passed | Tests cargo quantity and validation rules. |
 | `setBayIdAndTeamId` | Expected behavior is satisfied | Passed | Tests the behavior indicated by the test name. |
+
+Manual Testing
+
+| Test | Expected result | Status | Description |
+|---|---|---|---|
+| Start the server | Server starts on port 8080 | Passed | PortWanderServer starts and loads saved data. |
+| Start the administrator client | Admin terminal connects successfully | Passed | Client connects to the running server using the `--admin` argument. |
+| Administrator sign-in | Server returns a welcome response | Passed | Admin terminal signs in successfully. |
+| Start the operator client | Operator terminal connects successfully | Passed | Client connects without administrator arguments. |
+| View all status | Spaceport status is displayed | Passed | Displays transports, docking bays, maintenance teams and cargo. |
+| Add a transport | Transport is added successfully | Passed | Administrator creates a new transport. |
+| Allocate a docking bay | Transport becomes DOCKED | Passed | Operator assigns an available bay. |
+| Assign maintenance | Transport becomes SERVICING | Passed | Operator assigns an available maintenance team. |
+| Complete maintenance | Transport becomes READY | Passed | Maintenance is completed and the team is released. |
+| Cargo operations | Cargo quantity updates correctly | Passed | Cargo is loaded and unloaded successfully. |
+| Event log | Successful operations are recorded | Passed | Event log displays timestamps and operation details. |
+| Client notifications | Other clients receive notifications | Passed | Connected terminals receive successful-operation alerts. |
+| Automatic departure | READY transport becomes DEPARTED | Passed | Background monitoring departs a transport and releases its bay. |
