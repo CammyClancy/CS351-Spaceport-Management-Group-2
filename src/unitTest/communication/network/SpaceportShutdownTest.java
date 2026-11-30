@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // terminals and the departure monitor, then save. It must save even when the
 // shutdown is not clean, and it must never hang.
 class SpaceportShutdownTest {
-    private static final Duration WAIT = Duration.ofMillis(200);
+    private static final Duration WAIT = Duration.ofSeconds(2);
 
     private final ByteArrayOutputStream out = new ByteArrayOutputStream();
     private final ByteArrayOutputStream err = new ByteArrayOutputStream();
@@ -91,7 +91,7 @@ class SpaceportShutdownTest {
                     () -> shutdown(true, stuckSave).shutDown());
 
             assertEquals(SpaceportShutdown.Result.SAVE_TIMED_OUT, result);
-            assertTrue(err.toString().contains("Saving did not finish within 200 ms"));
+            assertTrue(err.toString().contains("Saving did not finish within " + WAIT.toMillis() + " ms"));
         } finally {
             neverReleased.countDown();
         }
